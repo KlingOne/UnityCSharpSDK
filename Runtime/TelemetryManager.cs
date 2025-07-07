@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TelemetryClient
 {
-    using AdditionalPayload = Dictionary<string, string>;
+    using AdditionalPayload = Dictionary<string, object>;
     using TelemetrySignalType = String;
 
     /// Accepts signals that signify events in your app's life cycle, collects and caches them, and pushes them to the Telemetry API.

@@ -65,7 +65,7 @@ namespace TelemetryClient
         /// <summary>
         /// Adds a signal to the process queue
         /// </summary>
-        internal void ProcessSignal(TelemetryManagerConfiguration configuration, TelemetrySignalType signalType, string clientUser = null, Dictionary<string, string> additionalPayload = null)
+        internal void ProcessSignal(TelemetryManagerConfiguration configuration, TelemetrySignalType signalType, string clientUser = null, Dictionary<string, object> additionalPayload = null)
         {
             var payload = SignalPayload.GetCommonPayload();
             payload.additionalPayload = additionalPayload;
