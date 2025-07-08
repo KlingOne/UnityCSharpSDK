@@ -56,9 +56,9 @@ namespace TelemetryClient
         public string locale;
         public string telemetryClientVersion;
 
-        public Dictionary<string, string> additionalPayload;
+        public Dictionary<string, object> additionalPayload;
 
-        public static SignalPayload GetCommonPayload(Dictionary<string, string> additionalPayload = null)
+        public static SignalPayload GetCommonPayload(Dictionary<string, object> additionalPayload = null)
         {
             return new SignalPayload
             {
@@ -76,8 +76,8 @@ namespace TelemetryClient
             };
         }
 
-        /// Converts the object and `additionalPayload` to a `[String: String]` dictionary
-        internal Dictionary<string, string> ToDictionary()
+        /// Converts the object and `additionalPayload` to a `[String: object]` dictionary
+        internal Dictionary<string, object> ToDictionary()
         {
             /// We need to convert the additionalPayload into new key/value pairs
             try
@@ -87,27 +87,24 @@ namespace TelemetryClient
                 this.additionalPayload = null;
                 /// Create a string-to-string Dictionary for the TelemetryDeck backend
                 var jsonData = JsonConvert.SerializeObject(this);
-                var dict = JsonConvert.DeserializeObject<Dictionary<string, string>>(jsonData);
+                var dict = JsonConvert.DeserializeObject<Dictionary<string, object>>(jsonData);
                 /// Remove the empty additionalPayload sub dictionary
                 dict.Remove("additionalPayload");
                 this.additionalPayload = _addPayload;
                 /// Add the additionalPayload as new key/value pairs
                 if (additionalPayload != null)
                 {
-                    var merged = dict.Concat(additionalPayload)
-                           .GroupBy(kv => kv.Key)
-                           .ToDictionary(g => g.Key, g => g.First().Value);
-                    return merged;
+                    foreach (var kvp in additionalPayload)
+                    {
+                        dict[kvp.Key] = kvp.Value;
+                    }
                 }
-                else
-                {
-                    return dict;
-                }
+                return dict;
             }
             catch (JsonSerializationException e)
             {
                 Debug.LogError($"Failed to serialize Signal to string-Dictionary. {e}");
-                return new Dictionary<string, string>();
+                return new Dictionary<string, object>();
             }
         }
 
@@ -115,7 +112,27 @@ namespace TelemetryClient
         {
             return ToDictionary().Select(pair =>
             {
-                return pair.Key.Replace(":", "_") + (":" + pair.Value);
+                var value = pair.Value;
+                string valueAsString;
+
+                if (value == null)
+                {
+                    valueAsString = ""; // Represent null as empty string.
+                }
+                else if (value is bool b)
+                {
+                    valueAsString = b.ToString().ToLowerInvariant();
+                }
+                else if (value is IConvertible convertible)
+                {
+                    valueAsString = convertible.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+                else
+                {
+                    valueAsString = value.ToString();
+                }
+
+                return pair.Key.Replace(":", "_") + ":" + valueAsString;
             }).ToArray();
         }
 
