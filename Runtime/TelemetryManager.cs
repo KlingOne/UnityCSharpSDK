@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace TelemetryClient
 {
@@ -12,6 +13,8 @@ namespace TelemetryClient
     public class TelemetryManager
     {
         internal const string TelemetryClientVersion = "UnityCSharpClient 1.1.6";
+
+        private Dictionary<string, (DateTime, AdditionalPayload)> runningDurations = new Dictionary<string, (DateTime, AdditionalPayload)>();
 
         private static InvalidOperationException NotInitializedException
         {
@@ -121,6 +124,54 @@ namespace TelemetryClient
         public void Send(TelemetrySignalType signalType, string clientUser = null, AdditionalPayload additionalPayload = null)
         {
             signalManager.ProcessSignal(configuration, signalType, clientUser, additionalPayload);
+        }
+
+        public static void StartDurationSignal(TelemetrySignalType signalType, string clientUser = null, AdditionalPayload additionalPayload = null)
+        {
+            Instance.StartDuration(signalType, clientUser, additionalPayload);
+        }
+
+        public void StartDuration(TelemetrySignalType signalType, string clientUser = null, AdditionalPayload additionalPayload = null)
+        {
+            if (runningDurations.ContainsKey(signalType))
+                Debug.Log($"A duration signal of type {signalType} was allready running and will be replaced");
+
+            runningDurations[signalType] = (DateTime.UtcNow, additionalPayload);
+        }
+
+        public static void StopAndSendDurationSignal(TelemetrySignalType signalType, string clientUser = null, AdditionalPayload additionalPayload = null)
+        {
+            Instance.StopAndSendDuration(signalType, clientUser, additionalPayload);
+        }
+
+        public void StopAndSendDuration(TelemetrySignalType signalType, string clientUser = null, AdditionalPayload additionalPayload = null)
+        {
+            if (runningDurations.TryGetValue(signalType, out var duration))
+            {
+                var durationInSeconds = (DateTime.UtcNow - duration.Item1).TotalSeconds;
+                var mergedPayload = new AdditionalPayload();
+                if (duration.Item2 != null)
+                {
+                    foreach (var item in duration.Item2)
+                    {
+                        mergedPayload[item.Key] = item.Value;
+                    }
+                }
+                if (additionalPayload != null)
+                {
+                    foreach (var item in additionalPayload)
+                    {
+                        mergedPayload[item.Key] = item.Value;
+                    }
+                }
+                mergedPayload["TelemetryDeck.Signal.durationInSeconds"] = durationInSeconds;
+                Send(signalType, clientUser, mergedPayload);
+                runningDurations.Remove(signalType);
+            }
+            else
+            {
+                Debug.Log($"Cant stop and send duration signal. No Signal of type {signalType} currently running");
+            }
         }
     }
     #endregion
