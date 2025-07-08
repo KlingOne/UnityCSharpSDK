@@ -77,6 +77,7 @@ namespace TelemetryClient
                 userIdentifier = new NativeArray<char>(userIdentifier.ToCharArray(), Allocator.Persistent),
                 userHash = new NativeArray<char>(CreateUserHashJob.UserHashStringLength, Allocator.Persistent)
             };
+
             IEnumerator WaitForJob()
             {
                 try
@@ -96,10 +97,9 @@ namespace TelemetryClient
                         type = signalType,
                         appID = new Guid(configuration.TelemetryAppID),
                         clientUser = new string(job.userHash.ToArray()),
-                        payload = payload.ToMultiValueDimension(),
-                        receivedAt = DateTime.Now,
+                        payload = payload.ToDictionary(),
                         sessionID = configuration.SessionId.ToString(),
-                        isTestMode = configuration.IsTestMode ? "true" : "false"
+                        isTestMode = configuration.IsTestMode
                     };
 
                     if (configuration.showDebugLogs)
@@ -188,9 +188,7 @@ namespace TelemetryClient
         {
             var stringBuilder = new StringBuilder(capacity: 96, maxCapacity: 100);
             stringBuilder.Append(configuration.ApiBaseUrl);
-            stringBuilder.Append("/api/v1/apps/");
-            stringBuilder.Append(configuration.TelemetryAppID);
-            stringBuilder.Append("/signals/multiple/");
+            stringBuilder.Append("/v2/");
             string url = stringBuilder.ToString();
 
             string data = JsonConvert.SerializeObject(signalPostBodies);

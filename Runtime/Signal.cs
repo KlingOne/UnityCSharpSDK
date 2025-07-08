@@ -10,10 +10,6 @@ namespace TelemetryClient
     internal struct SignalPostBody
     {
         /// <summary>
-        /// When was this signal generated
-        /// </summary>
-        public DateTime receivedAt;
-        /// <summary>
         /// The App ID for this signal
         /// </summary>
         public Guid appID;
@@ -33,13 +29,13 @@ namespace TelemetryClient
         /// <summary>
         /// Tags in the form "key:value" to be attached to the signal.
         /// </summary>
-        public string[] payload;
+        public Dictionary<string, object> payload;
         /// <summary>
-        /// If <c>"true"</c>, marks the signal as a testing signal and
+        /// If <c>true</c>, marks the signal as a testing signal and
         /// shows it in a dedicated test mode UI in the Telemetry Viewer.
-        /// If <c>"false"</c>, it is treated as a regular signal.
+        /// If <c>false</c>, it is treated as a regular signal.
         /// </summary>
-        public string isTestMode;
+        public bool isTestMode;
     }
 
     [Serializable]
@@ -56,9 +52,9 @@ namespace TelemetryClient
         public string locale;
         public string telemetryClientVersion;
 
-        public Dictionary<string, string> additionalPayload;
+        public Dictionary<string, object> additionalPayload;
 
-        public static SignalPayload GetCommonPayload(Dictionary<string, string> additionalPayload = null)
+        public static SignalPayload GetCommonPayload(Dictionary<string, object> additionalPayload = null)
         {
             return new SignalPayload
             {
@@ -76,8 +72,8 @@ namespace TelemetryClient
             };
         }
 
-        /// Converts the object and `additionalPayload` to a `[String: String]` dictionary
-        internal Dictionary<string, string> ToDictionary()
+        /// Converts the object and `additionalPayload` to a `[String: object]` dictionary
+        internal Dictionary<string, object> ToDictionary()
         {
             /// We need to convert the additionalPayload into new key/value pairs
             try
@@ -87,36 +83,25 @@ namespace TelemetryClient
                 this.additionalPayload = null;
                 /// Create a string-to-string Dictionary for the TelemetryDeck backend
                 var jsonData = JsonConvert.SerializeObject(this);
-                var dict = JsonConvert.DeserializeObject<Dictionary<string, string>>(jsonData);
+                var dict = JsonConvert.DeserializeObject<Dictionary<string, object>>(jsonData);
                 /// Remove the empty additionalPayload sub dictionary
                 dict.Remove("additionalPayload");
                 this.additionalPayload = _addPayload;
                 /// Add the additionalPayload as new key/value pairs
                 if (additionalPayload != null)
                 {
-                    var merged = dict.Concat(additionalPayload)
-                           .GroupBy(kv => kv.Key)
-                           .ToDictionary(g => g.Key, g => g.First().Value);
-                    return merged;
+                    foreach (var kvp in additionalPayload)
+                    {
+                        dict[kvp.Key] = kvp.Value;
+                    }
                 }
-                else
-                {
-                    return dict;
-                }
+                return dict;
             }
             catch (JsonSerializationException e)
             {
                 Debug.LogError($"Failed to serialize Signal to string-Dictionary. {e}");
-                return new Dictionary<string, string>();
+                return new Dictionary<string, object>();
             }
-        }
-
-        internal string[] ToMultiValueDimension()
-        {
-            return ToDictionary().Select(pair =>
-            {
-                return pair.Key.Replace(":", "_") + (":" + pair.Value);
-            }).ToArray();
         }
 
     }

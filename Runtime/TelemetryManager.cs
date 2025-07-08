@@ -11,7 +11,7 @@ namespace TelemetryClient
     /// Use an instance of `TelemetryManagerConfiguration` to configure this at initialization and during its lifetime.
     public class TelemetryManager
     {
-        internal const string TelemetryClientVersion = "UnityCSharpClient 1.1.6";
+        internal const string TelemetryClientVersion = "UnityCSharpClient 1.2.0";
 
         private static InvalidOperationException NotInitializedException
         {
