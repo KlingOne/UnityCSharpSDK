@@ -10,10 +10,6 @@ namespace TelemetryClient
     internal struct SignalPostBody
     {
         /// <summary>
-        /// When was this signal generated
-        /// </summary>
-        public DateTime receivedAt;
-        /// <summary>
         /// The App ID for this signal
         /// </summary>
         public Guid appID;
@@ -33,13 +29,13 @@ namespace TelemetryClient
         /// <summary>
         /// Tags in the form "key:value" to be attached to the signal.
         /// </summary>
-        public string[] payload;
+        public Dictionary<string, object> payload;
         /// <summary>
-        /// If <c>"true"</c>, marks the signal as a testing signal and
+        /// If <c>true</c>, marks the signal as a testing signal and
         /// shows it in a dedicated test mode UI in the Telemetry Viewer.
-        /// If <c>"false"</c>, it is treated as a regular signal.
+        /// If <c>false</c>, it is treated as a regular signal.
         /// </summary>
-        public string isTestMode;
+        public bool isTestMode;
     }
 
     [Serializable]
@@ -106,34 +102,6 @@ namespace TelemetryClient
                 Debug.LogError($"Failed to serialize Signal to string-Dictionary. {e}");
                 return new Dictionary<string, object>();
             }
-        }
-
-        internal string[] ToMultiValueDimension()
-        {
-            return ToDictionary().Select(pair =>
-            {
-                var value = pair.Value;
-                string valueAsString;
-
-                if (value == null)
-                {
-                    valueAsString = ""; // Represent null as empty string.
-                }
-                else if (value is bool b)
-                {
-                    valueAsString = b.ToString().ToLowerInvariant();
-                }
-                else if (value is IConvertible convertible)
-                {
-                    valueAsString = convertible.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                }
-                else
-                {
-                    valueAsString = value.ToString();
-                }
-
-                return pair.Key.Replace(":", "_") + ":" + valueAsString;
-            }).ToArray();
         }
 
     }
